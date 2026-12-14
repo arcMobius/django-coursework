@@ -3,6 +3,7 @@
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import mixins
 from rest_framework.authentication import SessionAuthentication
+from rest_framework.decorators import action
 from rest_framework.filters import SearchFilter
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -25,6 +26,17 @@ class ArtworkViewSet(ReadOnlyModelViewSet):
     search_fields = ["title"]
     filterset_class = ArtworkFilter
     permission_classes = [AllowAny]
+
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        if self.action == "for_sale":
+            queryset = queryset.filter(for_sale=True)
+        return queryset
+
+    @action(detail=False, methods=["get"], url_path="for-sale")
+    def for_sale(self, request, *args, **kwargs):
+        return self.list(request, *args, **kwargs)
 
 
 class InquiryViewSet(

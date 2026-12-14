@@ -67,3 +67,22 @@ class CatalogTests(APITestCase):
     def test_title_fragment(self):
         page = self.get_catalog(search="пейзаж")
         self.assertEqual([row["id"] for row in page["results"]], [self.landscape.pk])
+
+    def test_sale_selection(self):
+        url = reverse("artwork-for-sale")
+        response = self.client.get(url)
+
+        self.assertEqual(response.status_code, 200)
+        page = response.data
+        ids = [row["id"] for row in page["results"]]
+        self.assertEqual(page["count"], 10)
+        self.assertIn(self.first.pk, ids)
+        self.assertNotIn(self.second.pk, ids)
+        self.assertTrue(all(row["for_sale"] for row in page["results"]))
+
+        filtered = self.client.get(url, {"search": "пейзаж"})
+        self.assertEqual(filtered.status_code, 200)
+        self.assertEqual(
+            [row["id"] for row in filtered.data["results"]],
+            [self.landscape.pk],
+        )
