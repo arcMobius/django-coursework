@@ -10,6 +10,7 @@ from gallery.models import Artwork, Technique
 
 
 class CatalogTests(APITestCase):
+    """Проверки публичного каталога через API."""
     @classmethod
     def setUpTestData(cls):
         cls.watercolor = Technique.objects.create(name="Акварель")
@@ -34,11 +35,13 @@ class CatalogTests(APITestCase):
         ])
 
     def get_catalog(self, **params):
+        """Получает страницу каталога с заданными параметрами."""
         response = self.client.get(reverse("artwork-list"), params)
         self.assertEqual(response.status_code, 200, response.data)
         return response.data
 
     def test_pagination(self):
+        """Одинаковые названия не нарушают порядок страниц."""
         first_page = self.get_catalog()
         second_page = self.get_catalog(page=2)
         first_ids = [item["id"] for item in first_page["results"]]
@@ -52,6 +55,7 @@ class CatalogTests(APITestCase):
         self.assertEqual(second_ids, [self.second.pk])
 
     def test_filters(self):
+        """Проверяет пять фильтров, их комбинацию и пустой ответ."""
         cases = (
             ({"technique": self.watercolor.pk}, [self.first.pk, self.second.pk]),
             ({"year": 2025}, [self.first.pk]),
@@ -68,10 +72,12 @@ class CatalogTests(APITestCase):
                 self.assertCountEqual([row["id"] for row in page["results"]], expected)
 
     def test_title_fragment(self):
+        """Поиск находит работу по фрагменту названия."""
         page = self.get_catalog(search="пейзаж")
         self.assertEqual([row["id"] for row in page["results"]], [self.landscape.pk])
 
     def test_sale_selection(self):
+        """Подборка отбирает продаваемые работы и сохраняет поиск."""
         url = reverse("artwork-for-sale")
         response = self.client.get(url)
 
@@ -91,6 +97,7 @@ class CatalogTests(APITestCase):
         )
 
     def test_price_history(self):
+        """Обе цены сохраняются, история доступна в админке."""
         artwork = Artwork.objects.create(
             title="Берег", technique=self.watercolor, year=2025,
             for_sale=True, price=Decimal("42000.00"),

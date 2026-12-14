@@ -30,7 +30,22 @@ MANAGER_PERMISSIONS = (
 )
 
 
+def create_demo_artworks():
+    """Создать работы и записать изменение цены «Северного берега»."""
+    for pk, row in enumerate(DEMO_ARTWORKS, start=1):
+        title, technique_id, year, price, for_sale, framed = row
+        Artwork.objects.create(
+            pk=pk, title=title, technique_id=technique_id, year=year,
+            price=price, for_sale=for_sale, framed=framed,
+        )
+
+    coast = Artwork.objects.get(pk=7)
+    coast.price = 48000
+    coast.save(update_fields=["price"])
+
+
 class Command(BaseCommand):
+    """Наполняет пустую галерею данными для демонстрации."""
     help = "Добавить демонстрационные данные в пустую галерею."
 
     @transaction.atomic
@@ -42,22 +57,15 @@ class Command(BaseCommand):
             or Inquiry.objects.exists()
             or users.filter(username__in=("anna", "boris", "manager")).exists()
         ):
-            self.stdout.write("Наполнение пропущено: данные галереи или демо-пользователи уже есть.")
+            self.stdout.write(
+                "Наполнение пропущено: данные галереи или демо-пользователи уже есть."
+            )
             return
 
         for pk, name in enumerate(("Масло", "Акварель", "Пастель"), start=1):
             Technique.objects.create(pk=pk, name=name)
 
-        for pk, row in enumerate(DEMO_ARTWORKS, start=1):
-            title, technique_id, year, price, for_sale, framed = row
-            Artwork.objects.create(
-                pk=pk, title=title, technique_id=technique_id, year=year,
-                price=price, for_sale=for_sale, framed=framed,
-            )
-
-        coast = Artwork.objects.get(pk=7)
-        coast.price = 48000
-        coast.save(update_fields=["price"])
+        create_demo_artworks()
 
         users.create_user(username="anna", password="Anna-demo-09")
         boris = users.create_user(username="boris", password="Boris-demo-09")
@@ -68,7 +76,7 @@ class Command(BaseCommand):
             content_type__app_label="gallery", codename__in=MANAGER_PERMISSIONS
         ))
         Inquiry.objects.create(
-            pk=1, artwork=coast, owner=boris, message="Можно посмотреть работу в субботу?"
+            pk=1, artwork_id=7, owner=boris, message="Можно посмотреть работу в субботу?"
         )
         self.stdout.write(self.style.SUCCESS(
             "Созданы 3 техники, 11 работ, 3 демо-пользователя и 1 обращение."

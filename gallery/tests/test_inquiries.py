@@ -9,6 +9,7 @@ from gallery.models import Artwork, Inquiry, Technique
 
 
 class InquiryTests(APITestCase):
+    """Проверки создания и доступа к личным обращениям."""
     @classmethod
     def setUpTestData(cls):
         users = get_user_model().objects
@@ -30,6 +31,7 @@ class InquiryTests(APITestCase):
         )
 
     def post_inquiry(self, artwork):
+        """Отправляет запрос о покупке выбранной работы."""
         return self.client.post(
             reverse("inquiry-list"),
             {"artwork": artwork.pk, "message": "Уточните условия покупки"},
@@ -37,6 +39,7 @@ class InquiryTests(APITestCase):
         )
 
     def test_create_inquiry_for_sale_artwork(self):
+        """После входа обращение получает владельца."""
         self.client.force_login(self.anna)
 
         response = self.post_inquiry(self.on_sale)
@@ -49,6 +52,7 @@ class InquiryTests(APITestCase):
         self.assertEqual(response.data["id"], inquiry.pk)
 
     def test_collection_remains_visible(self):
+        """Коллекция видна гостю, запрос о покупке отклоняется."""
         catalog = self.client.get(
             reverse("artwork-list"), {"technique": self.on_sale.technique_id}
         )
@@ -75,6 +79,7 @@ class InquiryTests(APITestCase):
         self.assertEqual(Inquiry.objects.get().artwork_id, self.on_sale.pk)
 
     def test_guest_cannot_create_inquiry(self):
+        """Гость получает отказ, записи остаются прежними."""
         Inquiry.objects.create(
             owner=self.boris, artwork=self.on_sale, message="Есть ли доставка?"
         )
@@ -86,6 +91,7 @@ class InquiryTests(APITestCase):
         self.assertEqual(list(Inquiry.objects.order_by("pk").values()), before)
 
     def test_list_contains_only_own_inquiries(self):
+        """Покупатель видит только свои обращения."""
         own = Inquiry.objects.create(
             owner=self.anna, artwork=self.on_sale, message="Цена с рамой?"
         )
@@ -101,6 +107,7 @@ class InquiryTests(APITestCase):
         self.assertEqual(Inquiry.objects.count(), 2)
 
     def test_both_routes_require_login_and_share_validation(self):
+        """Оба маршрута проверяют вход и продажу."""
         list_url = reverse("inquiry-list")
         sale_url = reverse("artwork-create-inquiries", args=[self.on_sale.pk])
         collection_url = reverse("artwork-create-inquiries", args=[self.collection.pk])
@@ -137,6 +144,7 @@ class InquiryTests(APITestCase):
         self.assertEqual(errors[0], errors[1])
 
     def test_action_uses_artwork_from_url_and_owner_from_session(self):
+        """Адрес и сессия определяют связи."""
         self.client.force_login(self.anna)
         url = reverse("artwork-create-inquiries", args=[self.on_sale.pk])
         response = self.client.post(

@@ -6,6 +6,7 @@ from .models import Artwork
 
 
 class ArtworkFilter(filters.FilterSet):
+    """Фильтры каталога по параметрам из карточки варианта."""
     price_max = filters.NumberFilter(field_name="price", lookup_expr="lte")
 
     class Meta:

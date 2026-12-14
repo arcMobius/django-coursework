@@ -10,6 +10,7 @@ from .resources import ArtworkResource
 
 
 class InquiryInline(admin.TabularInline):
+    """Показывает обращения в карточке работы."""
     model = Inquiry
     fields = ("owner", "message")
     readonly_fields = fields
@@ -24,6 +25,7 @@ class InquiryInline(admin.TabularInline):
 
 @admin.register(Artwork)
 class ArtworkAdmin(ExportMixin, SimpleHistoryAdmin):
+    """Список, форма, история и экспорт работ для менеджера."""
     resource_classes = [ArtworkResource]
     export_formats = [XLSX]
     skip_export_form = True
@@ -40,6 +42,7 @@ class ArtworkAdmin(ExportMixin, SimpleHistoryAdmin):
 
     @admin.display(description="Статус", ordering="for_sale")
     def availability(self, artwork):
+        """Переводит статус продажи в подпись для списка работ."""
         return "В продаже" if artwork.for_sale else "Личная коллекция"
 
     def has_export_permission(self, request):
@@ -51,11 +54,13 @@ class ArtworkAdmin(ExportMixin, SimpleHistoryAdmin):
 
 @admin.register(Technique)
 class TechniqueAdmin(admin.ModelAdmin):
+    """Справочник техник с поиском по названию."""
     search_fields = ("name",)
 
 
 @admin.register(Inquiry)
 class InquiryAdmin(admin.ModelAdmin):
+    """Входящие обращения и поиск по ним."""
     list_display = ("id", "artwork", "owner", "message")
     list_select_related = ("artwork", "owner")
     search_fields = ("artwork__title", "owner__username", "message")

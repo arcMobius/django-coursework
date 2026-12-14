@@ -11,6 +11,7 @@ from gallery.models import Artwork, Technique
 
 
 class ArtworkRulesTests(APITestCase):
+    """Проверки года, цены и прав на создание работы."""
     @classmethod
     def setUpTestData(cls):
         cls.technique = Technique.objects.create(name="Акварель")
@@ -20,6 +21,7 @@ class ArtworkRulesTests(APITestCase):
         ))
 
     def payload(self, **overrides):
+        """Готовит допустимый запрос с заменяемыми полями."""
         data = {
             "title": "Берег",
             "technique": self.technique.pk,
@@ -31,6 +33,7 @@ class ArtworkRulesTests(APITestCase):
         return data
 
     def assert_rejection_preserves_database(self, field, **invalid):
+        """Сравнивает записи до и после отклонения запроса."""
         self.client.force_login(self.manager)
         url = reverse("artwork-list")
         accepted = self.client.post(url, self.payload(), format="json")
@@ -44,12 +47,15 @@ class ArtworkRulesTests(APITestCase):
         self.assertEqual(list(Artwork.objects.order_by("pk").values()), before)
 
     def test_future_year(self):
+        """Следующий год отклоняется."""
         self.assert_rejection_preserves_database("year", year=timezone.localdate().year + 1)
 
     def test_zero_price(self):
+        """Для работы в продаже нулевая цена отклоняется."""
         self.assert_rejection_preserves_database("price", price="0.00")
 
     def test_only_staff_with_permission_can_create_artwork(self):
+        """Создание требует права сотрудника."""
         url = reverse("artwork-list")
         self.assertEqual(self.client.post(url, self.payload(), format="json").status_code, 403)
 
@@ -59,6 +65,7 @@ class ArtworkRulesTests(APITestCase):
         self.assertFalse(Artwork.objects.exists())
 
     def test_model_validation_used_by_admin_form(self):
+        """Модель проверяет год и цену при полной валидации."""
         work = Artwork(
             title="Берег", technique=self.technique,
             year=timezone.localdate().year + 1, for_sale=True, price=0,

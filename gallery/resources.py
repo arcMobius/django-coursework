@@ -6,6 +6,7 @@ from .models import Artwork
 
 
 class ArtworkResource(resources.ModelResource):
+    """Преобразует работы в строки выгрузки XLSX."""
     id = fields.Field(
         attribute="id", column_name="ID", widget=widgets.IntegerWidget(coerce_to_string=False)
     )
@@ -23,15 +24,19 @@ class ArtworkResource(resources.ModelResource):
     framed = fields.Field(column_name="Рама")
 
     class Meta:
+        """Задаёт состав и порядок колонок."""
         model = Artwork
         fields = ("id", "title", "technique", "year", "price", "for_sale", "framed")
         export_order = fields
 
     def dehydrate_technique(self, artwork):
+        """Выводит название техники."""
         return artwork.technique.name
 
     def dehydrate_for_sale(self, artwork):
+        """Подписывает статус продажи."""
         return "В продаже" if artwork.for_sale else "Личная коллекция"
 
     def dehydrate_framed(self, artwork):
+        """Подписывает наличие рамы."""
         return "В раме" if artwork.framed else "Без рамы"

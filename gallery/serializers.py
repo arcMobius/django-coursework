@@ -8,6 +8,7 @@ from .validators import validate_sale_price
 
 
 class ArtworkSerializer(serializers.ModelSerializer):
+    """Описывает данные работы в запросах и ответах."""
     technique_name = serializers.CharField(source="technique.name", read_only=True)
 
     class Meta:
@@ -27,6 +28,7 @@ class ArtworkSerializer(serializers.ModelSerializer):
 
 
 class InquirySerializer(serializers.ModelSerializer):
+    """Проверяет и выводит обращения о покупке."""
     class Meta:
         model = Inquiry
         fields = ("id", "artwork", "owner", "message")
@@ -34,6 +36,7 @@ class InquirySerializer(serializers.ModelSerializer):
 
 
     def validate_artwork(self, artwork):
+        """Разрешает обращение только по работе в продаже."""
         if not artwork.for_sale:
             raise serializers.ValidationError(
                 "Работа из личной коллекции не продаётся."

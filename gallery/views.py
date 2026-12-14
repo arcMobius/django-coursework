@@ -20,10 +20,12 @@ from .serializers import ArtworkSerializer, InquirySerializer
 
 
 class CatalogPagination(PageNumberPagination):
+    """Разбивает каталог на страницы по десять работ."""
     page_size = 10
 
 
 class ArtworkViewSet(mixins.CreateModelMixin, ReadOnlyModelViewSet):
+    """Выдаёт каталог и принимает новые работы от сотрудников."""
     queryset = Artwork.objects.select_related("technique").order_by("title", "pk")
     serializer_class = ArtworkSerializer
     pagination_class = CatalogPagination
@@ -47,6 +49,7 @@ class ArtworkViewSet(mixins.CreateModelMixin, ReadOnlyModelViewSet):
 
     @action(detail=False, methods=["get"], url_path="for-sale")
     def for_sale(self, request, *args, **kwargs):
+        """Возвращает подборку работ в продаже."""
         return self.list(request, *args, **kwargs)
 
 
@@ -58,6 +61,7 @@ class ArtworkViewSet(mixins.CreateModelMixin, ReadOnlyModelViewSet):
         permission_classes=[IsAuthenticated],
     )
     def create_inquiries(self, request, *args, **kwargs):
+        """Создаёт обращение по работе из адреса запроса."""
         artwork = self.get_object()
         if not isinstance(request.data, Mapping):
             raise ValidationError({"non_field_errors": ["Ожидается объект с полем message."]})
@@ -75,6 +79,7 @@ class InquiryViewSet(
     mixins.DestroyModelMixin,
     GenericViewSet,
 ):
+    """Даёт покупателю доступ к его обращениям."""
     serializer_class = InquirySerializer
     authentication_classes = [SessionAuthentication]
     permission_classes = [IsAuthenticated]

@@ -1,0 +1,13 @@
+[tool.pylint.main]
+load-plugins = ["pylint_django"]
+django-settings-module = "config.settings"
+ignore = ["migrations"]
+fail-under = 9.0
+fail-on = ["E", "F"]
+
+[tool.pylint.format]
+max-line-length = 100
+
+[tool.pylint.design]
+# ViewSet объединяет базовые классы Django и миксины DRF.
+max-parents = 10

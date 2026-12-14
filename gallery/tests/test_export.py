@@ -11,6 +11,7 @@ from gallery.models import Artwork, Technique
 
 
 class ArtworkExportTests(TestCase):
+    """Проверки содержимого книг, скачанных из админки."""
     headers = ("ID", "Работа", "Техника", "Год", "Цена, руб.", "Статус", "Рама")
 
     @classmethod
@@ -28,6 +29,7 @@ class ArtworkExportTests(TestCase):
         Artwork.objects.create(title="Летний пейзаж", technique=watercolor, year=2024)
 
     def download_rows(self, search):
+        """Скачивает XLSX и возвращает строки первой вкладки."""
         self.client.force_login(self.manager)
         response = self.client.get(reverse("admin:gallery_artwork_export"), {"q": search})
         self.assertEqual(response.status_code, 200)
@@ -40,6 +42,7 @@ class ArtworkExportTests(TestCase):
             workbook.close()
 
     def test_xlsx_matches_catalog_search(self):
+        """В файл попадают только результаты поиска."""
         rows = self.download_rows("Северный")
         self.assertEqual(rows, [
             self.headers,
@@ -47,4 +50,5 @@ class ArtworkExportTests(TestCase):
         ])
 
     def test_empty_xlsx_preserves_headers(self):
+        """Пустая выгрузка содержит заголовки колонок."""
         self.assertEqual(self.download_rows("zzz404"), [self.headers])
