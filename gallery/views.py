@@ -11,6 +11,7 @@ from rest_framework.viewsets import GenericViewSet, ReadOnlyModelViewSet
 
 from .filters import ArtworkFilter
 from .models import Artwork, Inquiry
+from .permissions import CanAddArtwork
 from .serializers import ArtworkSerializer, InquirySerializer
 
 
@@ -18,14 +19,20 @@ class CatalogPagination(PageNumberPagination):
     page_size = 10
 
 
-class ArtworkViewSet(ReadOnlyModelViewSet):
+class ArtworkViewSet(mixins.CreateModelMixin, ReadOnlyModelViewSet):
     queryset = Artwork.objects.select_related("technique").order_by("title", "pk")
     serializer_class = ArtworkSerializer
     pagination_class = CatalogPagination
     filter_backends = [DjangoFilterBackend, SearchFilter]
     search_fields = ["title"]
     filterset_class = ArtworkFilter
+    authentication_classes = [SessionAuthentication]
     permission_classes = [AllowAny]
+
+    def get_permissions(self):
+        if self.action == "create":
+            return [CanAddArtwork()]
+        return super().get_permissions()
 
 
     def get_queryset(self):

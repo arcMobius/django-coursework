@@ -1,8 +1,10 @@
 """Представление работ и обращений в API."""
 
+from django.core.exceptions import ValidationError
 from rest_framework import serializers
 
 from .models import Artwork, Inquiry
+from .validators import validate_sale_price
 
 
 class ArtworkSerializer(serializers.ModelSerializer):
@@ -14,6 +16,14 @@ class ArtworkSerializer(serializers.ModelSerializer):
             "id", "title", "technique", "technique_name",
             "for_sale", "year", "price", "framed",
         )
+
+
+    def validate(self, attrs):
+        try:
+            validate_sale_price(attrs.get("for_sale", False), attrs.get("price", 0))
+        except ValidationError as exc:
+            raise serializers.ValidationError({"price": exc.messages}) from exc
+        return attrs
 
 
 class InquirySerializer(serializers.ModelSerializer):
