@@ -43,6 +43,20 @@ class ArtworkViewSet(mixins.CreateModelMixin, ReadOnlyModelViewSet):
 
     def get_queryset(self):
         queryset = super().get_queryset()
+        technique_id = self.kwargs.get("technique_id")
+        if technique_id is not None:
+            queryset = queryset.filter(technique_id=technique_id)
+
+        if self.action in {"list", "for_sale"}:
+            raw_year = self.request.query_params.get("min_year")
+            if raw_year is not None:
+                if not raw_year.isascii() or not raw_year.isdecimal() or len(raw_year) > 4:
+                    raise ValidationError({"min_year": "Укажите целый год от 1 до 9999."})
+                year = int(raw_year)
+                if year < 1:
+                    raise ValidationError({"min_year": "Укажите целый год от 1 до 9999."})
+                queryset = queryset.filter(year__gte=year)
+
         if self.action == "for_sale":
             queryset = queryset.filter(for_sale=True)
         return queryset

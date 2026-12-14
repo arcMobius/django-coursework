@@ -114,3 +114,27 @@ class CatalogTests(APITestCase):
         self.client.force_login(admin_user)
         url = reverse("admin:gallery_artwork_history", args=[artwork.pk])
         self.assertEqual(self.client.get(url).status_code, 200)
+
+    def test_technique_path(self):
+        """Каталог с техникой в URL возвращает только работы этой техники."""
+        url = reverse("technique-artwork-list", kwargs={"technique_id": self.watercolor.pk})
+        response = self.client.get(url)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["count"], 2)
+        self.assertEqual(
+            [row["id"] for row in response.data["results"]],
+            [self.first.pk, self.second.pk],
+        )
+
+    def test_min_year_parameter(self):
+        """Граница года включается, неверное значение даёт 400."""
+        page = self.get_catalog(min_year=2025)
+        self.assertEqual([row["id"] for row in page["results"]], [self.first.pk])
+        self.assertEqual(self.get_catalog(min_year=9999)["results"], [])
+
+        for value in ("abc", "0", "10000", ""):
+            with self.subTest(value=value):
+                invalid = self.client.get(reverse("artwork-list"), {"min_year": value})
+                self.assertEqual(invalid.status_code, 400)
+                self.assertIn("min_year", invalid.data)

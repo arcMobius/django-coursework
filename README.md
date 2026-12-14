@@ -70,3 +70,15 @@ docker compose up -d
    Ожидается `204`.
 
 Для Excel откройте [инструкцию и примеры](docs/exports.md).
+
+## Четыре способа фильтрации
+
+| Источник условия | Запрос | Результат на чистой демо-базе |
+| --- | --- | --- |
+| Именованный аргумент пути `technique_id` | `GET /api/techniques/2/artworks/` | Работы № 8 и № 7 |
+| `DjangoFilterBackend` с `ArtworkFilter` | `GET /api/artworks/?framed=true` | Работы № 3, 8, 7, 9 и 10 |
+| `request.query_params` | `GET /api/artworks/?min_year=2025` | Работы № 1, 4, 8, 5 и 11 |
+| `request.user` | `GET /api/inquiries/` после входа | У Бориса исходное обращение № 1, у Анны список пуст |
+
+Для `min_year` допустим целый год от 1 до 9999. Граница включается.
+Запрос `?min_year=abc` возвращает `400` с ошибкой поля `min_year`.
