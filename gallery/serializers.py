@@ -1,8 +1,8 @@
-"""Представление работ в API."""
+"""Представление работ и обращений в API."""
 
 from rest_framework import serializers
 
-from .models import Artwork
+from .models import Artwork, Inquiry
 
 
 class ArtworkSerializer(serializers.ModelSerializer):
@@ -14,3 +14,10 @@ class ArtworkSerializer(serializers.ModelSerializer):
             "id", "title", "technique", "technique_name",
             "for_sale", "year", "price", "framed",
         )
+
+
+class InquirySerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Inquiry
+        fields = ("id", "artwork", "owner", "message")
+        read_only_fields = ("owner",)
