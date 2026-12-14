@@ -63,3 +63,7 @@ class CatalogTests(APITestCase):
                 page = self.get_catalog(**params)
                 self.assertEqual(page["count"], len(expected))
                 self.assertCountEqual([row["id"] for row in page["results"]], expected)
+
+    def test_title_fragment(self):
+        page = self.get_catalog(search="пейзаж")
+        self.assertEqual([row["id"] for row in page["results"]], [self.landscape.pk])
