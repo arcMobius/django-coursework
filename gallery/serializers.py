@@ -21,3 +21,11 @@ class InquirySerializer(serializers.ModelSerializer):
         model = Inquiry
         fields = ("id", "artwork", "owner", "message")
         read_only_fields = ("owner",)
+
+
+    def validate_artwork(self, artwork):
+        if not artwork.for_sale:
+            raise serializers.ValidationError(
+                "Работа из личной коллекции не продаётся."
+            )
+        return artwork
