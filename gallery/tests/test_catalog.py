@@ -1,0 +1,49 @@
+"""Проверки публичного каталога."""
+
+from django.urls import reverse
+from rest_framework.test import APITestCase
+
+from gallery.models import Artwork, Technique
+
+
+class CatalogTests(APITestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.watercolor = Technique.objects.create(name="Акварель")
+        oil = Technique.objects.create(name="Масло")
+        cls.first = Artwork.objects.create(
+            title="Этюд", technique=cls.watercolor, year=2025,
+            price="48000.00", for_sale=True, framed=True,
+        )
+        cls.second = Artwork.objects.create(
+            title="Этюд", technique=cls.watercolor, year=2024,
+        )
+        cls.landscape = Artwork.objects.create(
+            title="Зимний пейзаж", technique=oil, year=2023,
+            price="51000.00", for_sale=True,
+        )
+        Artwork.objects.bulk_create([
+            Artwork(
+                title=f"Работа {number}", technique=oil, year=2020,
+                price="90000.00", for_sale=True,
+            )
+            for number in range(8)
+        ])
+
+    def get_catalog(self, **params):
+        response = self.client.get(reverse("artwork-list"), params)
+        self.assertEqual(response.status_code, 200, response.data)
+        return response.data
+
+    def test_pagination(self):
+        first_page = self.get_catalog()
+        second_page = self.get_catalog(page=2)
+        first_ids = [item["id"] for item in first_page["results"]]
+        second_ids = [item["id"] for item in second_page["results"]]
+
+        self.assertEqual(first_page["count"], 11)
+        self.assertEqual(len(first_ids), 10)
+        self.assertEqual(len(second_ids), 1)
+        self.assertEqual(len(set(first_ids + second_ids)), 11)
+        self.assertEqual(first_ids[-1], self.first.pk)
+        self.assertEqual(second_ids, [self.second.pk])
