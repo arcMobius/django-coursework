@@ -4,6 +4,7 @@ from decimal import Decimal
 
 from django.conf import settings
 from django.db import models
+from simple_history.models import HistoricalRecords
 
 
 class Technique(models.Model):
@@ -28,6 +29,7 @@ class Artwork(models.Model):
         "Цена", max_digits=10, decimal_places=2, default=Decimal("0.00")
     )
     framed = models.BooleanField("В раме", default=False)
+    history = HistoricalRecords()
 
     def __str__(self):
         return f"{self.title} ({self.year}, № {self.pk})"

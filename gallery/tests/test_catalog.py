@@ -1,5 +1,8 @@
 """Проверки публичного каталога."""
 
+from decimal import Decimal
+
+from django.contrib.auth import get_user_model
 from django.urls import reverse
 from rest_framework.test import APITestCase
 
@@ -86,3 +89,21 @@ class CatalogTests(APITestCase):
             [row["id"] for row in filtered.data["results"]],
             [self.landscape.pk],
         )
+
+    def test_price_history(self):
+        artwork = Artwork.objects.create(
+            title="Берег", technique=self.watercolor, year=2025,
+            for_sale=True, price=Decimal("42000.00"),
+        )
+        artwork.price = Decimal("48000.00")
+        artwork.save(update_fields=["price"])
+
+        prices = artwork.history.order_by("history_date", "history_id").values_list(
+            "price", flat=True
+        )
+        self.assertEqual(list(prices), [Decimal("42000.00"), Decimal("48000.00")])
+
+        admin_user = get_user_model().objects.create_superuser(username="history_admin")
+        self.client.force_login(admin_user)
+        url = reverse("admin:gallery_artwork_history", args=[artwork.pk])
+        self.assertEqual(self.client.get(url).status_code, 200)
