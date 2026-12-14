@@ -1,12 +1,16 @@
 """Представления API галереи."""
 
+from collections.abc import Mapping
+
 from django_filters.rest_framework import DjangoFilterBackend
-from rest_framework import mixins
+from rest_framework import mixins, status
 from rest_framework.authentication import SessionAuthentication
 from rest_framework.decorators import action
+from rest_framework.exceptions import ValidationError
 from rest_framework.filters import SearchFilter
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.response import Response
 from rest_framework.viewsets import GenericViewSet, ReadOnlyModelViewSet
 
 from .filters import ArtworkFilter
@@ -44,6 +48,25 @@ class ArtworkViewSet(mixins.CreateModelMixin, ReadOnlyModelViewSet):
     @action(detail=False, methods=["get"], url_path="for-sale")
     def for_sale(self, request, *args, **kwargs):
         return self.list(request, *args, **kwargs)
+
+
+    @action(
+        detail=True,
+        methods=["post"],
+        url_path="create-inquiries",
+        serializer_class=InquirySerializer,
+        permission_classes=[IsAuthenticated],
+    )
+    def create_inquiries(self, request, *args, **kwargs):
+        artwork = self.get_object()
+        if not isinstance(request.data, Mapping):
+            raise ValidationError({"non_field_errors": ["Ожидается объект с полем message."]})
+        data = request.data.copy()
+        data["artwork"] = artwork.pk
+        serializer = self.get_serializer(data=data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save(owner=request.user)
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
 
 
 class InquiryViewSet(

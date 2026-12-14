@@ -99,3 +99,52 @@ class InquiryTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual([row["id"] for row in response.data], [own.pk])
         self.assertEqual(Inquiry.objects.count(), 2)
+
+    def test_both_routes_require_login_and_share_validation(self):
+        list_url = reverse("inquiry-list")
+        sale_url = reverse("artwork-create-inquiries", args=[self.on_sale.pk])
+        collection_url = reverse("artwork-create-inquiries", args=[self.collection.pk])
+        message = {"message": "Цена с рамой?"}
+
+        valid_requests = (
+            (list_url, {**message, "artwork": self.on_sale.pk}),
+            (sale_url, message),
+        )
+        for url, data in valid_requests:
+            response = self.client.post(url, data, format="json")
+            self.assertEqual(response.status_code, 403, response.data)
+        self.assertFalse(Inquiry.objects.exists())
+
+        self.client.force_login(self.anna)
+        for url, data in valid_requests:
+            response = self.client.post(url, data, format="json")
+            self.assertEqual(response.status_code, 201, response.data)
+            saved = Inquiry.objects.get(pk=response.data["id"])
+            self.assertEqual(saved.owner_id, self.anna.pk)
+            self.assertEqual(saved.artwork_id, self.on_sale.pk)
+
+        before = list(Inquiry.objects.order_by("pk").values())
+        self.assertEqual(len(before), 2)
+        errors = []
+        for url, data in (
+            (list_url, {**message, "artwork": self.collection.pk}),
+            (collection_url, message),
+        ):
+            response = self.client.post(url, data, format="json")
+            self.assertEqual(response.status_code, 400, response.data)
+            errors.append(response.data["artwork"])
+            self.assertEqual(list(Inquiry.objects.order_by("pk").values()), before)
+        self.assertEqual(errors[0], errors[1])
+
+    def test_action_uses_artwork_from_url_and_owner_from_session(self):
+        self.client.force_login(self.anna)
+        url = reverse("artwork-create-inquiries", args=[self.on_sale.pk])
+        response = self.client.post(
+            url,
+            {"message": "Цена с рамой?", "artwork": self.collection.pk, "owner": self.boris.pk},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 201, response.data)
+        inquiry = Inquiry.objects.get()
+        self.assertEqual(inquiry.artwork_id, self.on_sale.pk)
+        self.assertEqual(inquiry.owner_id, self.anna.pk)
