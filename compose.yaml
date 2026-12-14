@@ -1,0 +1,12 @@
+services:
+  web:
+    build: .
+    environment:
+      DB_PATH: /data/db.sqlite3
+    ports:
+      - "127.0.0.1:${PORTFOLIO_PORT:-8001}:8000"
+    volumes:
+      - portfolio_data:/data
+
+volumes:
+  portfolio_data:
