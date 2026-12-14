@@ -1,11 +1,13 @@
 """Представления API галереи."""
 
+from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import mixins
 from rest_framework.authentication import SessionAuthentication
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.viewsets import GenericViewSet, ReadOnlyModelViewSet
 
+from .filters import ArtworkFilter
 from .models import Artwork, Inquiry
 from .serializers import ArtworkSerializer, InquirySerializer
 
@@ -18,6 +20,8 @@ class ArtworkViewSet(ReadOnlyModelViewSet):
     queryset = Artwork.objects.select_related("technique").order_by("title", "pk")
     serializer_class = ArtworkSerializer
     pagination_class = CatalogPagination
+    filter_backends = [DjangoFilterBackend]
+    filterset_class = ArtworkFilter
     permission_classes = [AllowAny]
 
 

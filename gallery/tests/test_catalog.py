@@ -47,3 +47,19 @@ class CatalogTests(APITestCase):
         self.assertEqual(len(set(first_ids + second_ids)), 11)
         self.assertEqual(first_ids[-1], self.first.pk)
         self.assertEqual(second_ids, [self.second.pk])
+
+    def test_filters(self):
+        cases = (
+            ({"technique": self.watercolor.pk}, [self.first.pk, self.second.pk]),
+            ({"year": 2025}, [self.first.pk]),
+            ({"price_max": 48000}, [self.first.pk, self.second.pk]),
+            ({"framed": "true"}, [self.first.pk]),
+            ({"for_sale": "false"}, [self.second.pk]),
+            ({"technique": self.watercolor.pk, "for_sale": "true"}, [self.first.pk]),
+            ({"year": 1900}, []),
+        )
+        for params, expected in cases:
+            with self.subTest(params=params):
+                page = self.get_catalog(**params)
+                self.assertEqual(page["count"], len(expected))
+                self.assertCountEqual([row["id"] for row in page["results"]], expected)

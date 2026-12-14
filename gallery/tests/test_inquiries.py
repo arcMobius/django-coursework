@@ -49,6 +49,15 @@ class InquiryTests(APITestCase):
         self.assertEqual(response.data["id"], inquiry.pk)
 
     def test_collection_remains_visible(self):
+        catalog = self.client.get(
+            reverse("artwork-list"), {"technique": self.on_sale.technique_id}
+        )
+        self.assertEqual(catalog.status_code, status.HTTP_200_OK)
+        self.assertCountEqual(
+            [item["id"] for item in catalog.data["results"]],
+            [self.on_sale.pk, self.collection.pk],
+        )
+
         for artwork in (self.on_sale, self.collection):
             response = self.client.get(reverse("artwork-detail", args=[artwork.pk]))
             self.assertEqual(response.status_code, status.HTTP_200_OK)
